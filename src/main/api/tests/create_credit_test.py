@@ -13,7 +13,7 @@ class TestCreateCredit:
                            create_credit_request: CreateCreditRequest, db_session: Session):
         response = api_manager.user_steps.create_credit(create_credit_user_request, create_credit_request)
 
-        assert create_credit_request.amount == response.balance
+        assert create_credit_request.amount == response.balance, 'Размер созданного кредита не равен запрашиваемому значению кредита'
 
         credit_from_db = Credit.get_credit_by_id(db_session, response.creditId)
 

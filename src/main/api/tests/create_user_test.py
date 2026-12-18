@@ -17,8 +17,8 @@ class TestCreateUser:
                                db_session: Session):
         response = api_manager.admin_steps.create_user(create_user_request)
 
-        assert create_user_request.username == response.username
-        assert create_user_request.role == response.role
+        assert create_user_request.username == response.username, 'Имя созданного пользователя не совпадает с именем в запросе'
+        assert create_user_request.role == response.role, 'Роль созданного пользователя не совпадает с ролью в запросе'
 
         user_from_db = User.get_user_by_username(db_session, create_user_request.username)
 
@@ -32,12 +32,12 @@ class TestCreateUser:
                                       create_credit_user_request: CreateCreditUserRequest, db_session: Session):
         response = api_manager.admin_steps.create_credit_user(create_credit_user_request)
 
-        assert create_credit_user_request.username == response.username
-        assert create_credit_user_request.role == response.role
+        assert create_credit_user_request.username == response.username, 'Имя созданного пользователя не совпадает с именем в запросе'
+        assert create_credit_user_request.role == response.role, 'Роль созданного пользователя не совпадает с ролью в запросе'
 
         user_from_db = User.get_user_by_username(db_session, create_credit_user_request.username)
 
-        assert create_credit_user_request.username == user_from_db.username
+        assert create_credit_user_request.username == user_from_db.username, 'Имя созданного пользователя не совпадает с именем в БД'
 
     @pytest.mark.parametrize(
         "username,password",
@@ -56,6 +56,7 @@ class TestCreateUser:
     )
     def test_create_user_invalid(self, username: str, password: str, api_manager: ApiManager, db_session: Session):
         request = CreateUserRequest(username=username, password=password, role="ROLE_USER")
+
         api_manager.admin_steps.create_invalid_user(request)
 
         user_from_db = User.get_user_by_username(db_session, request.username)

@@ -6,6 +6,7 @@ from src.main.api.models.create_account_response import CreateAccountResponse
 from src.main.api.models.create_credit_response import CreateCreditResponse
 from src.main.api.models.create_user_request import CreateUserRequest
 from src.main.api.models.deposit_account_request import DepositAccountRequest
+from src.main.api.models.deposit_account_response import DepositAccountResponse
 from src.main.api.models.transfer_account_request import TransferAccountRequest
 
 
@@ -16,24 +17,20 @@ class TestTransferAccount:
                               max_deposit_account_request: DepositAccountRequest,
                               transfer_account_request: TransferAccountRequest,
                               create_credit_account_response: CreateCreditResponse,
+                              deposit_account_more_than_transfer_response: DepositAccountResponse,
                               db_session: Session):
-        deposit_response = api_manager.user_steps.deposit_more_than_required_amount(
-            create_user_request,
-            max_deposit_account_request,
-            transfer_account_request.amount
-        )
 
         response = api_manager.user_steps.transfer_account(create_user_request, transfer_account_request)
-        assert transfer_account_request.fromAccountId == response.fromAccountId
-        assert transfer_account_request.toAccountId == response.toAccountId
-        assert response.fromAccountIdBalance == deposit_response.balance - transfer_account_request.amount
+
+        assert transfer_account_request.fromAccountId == response.fromAccountId, 'Аккаунт отправки перевода в запросе не совпадает с аккаунтом в ответе'
+        assert transfer_account_request.toAccountId == response.toAccountId, 'Аккаунт получения перевода в запросе не совпадает с аккаунтом в ответе'
+        assert response.fromAccountIdBalance == deposit_account_more_than_transfer_response.balance - transfer_account_request.amount, 'Текущий баланс аккаунта отправки перевода не совпадает с разностью баланса аккаунта и перевода'
 
         account_from_db = Account.get_account_by_id(db_session, create_account_response.id)
         credit_account_from_db = Account.get_account_by_id(db_session, create_credit_account_response.id)
 
-        assert account_from_db.balance == deposit_response.balance - transfer_account_request.amount, 'Баланс в БД не совпадает с разностью баланса и перевода'
-        assert credit_account_from_db.balance == transfer_account_request.amount, (
-            'Баланс в БД не совпадает с переводом')
+        assert account_from_db.balance == deposit_account_more_than_transfer_response.balance - transfer_account_request.amount, 'Баланс в БД не совпадает с разностью баланса и перевода'
+        assert credit_account_from_db.balance == transfer_account_request.amount, 'Баланс в БД не совпадает с переводом'
 
     @pytest.mark.parametrize(
         "amount",
@@ -47,22 +44,17 @@ class TestTransferAccount:
                                       create_account_response: CreateAccountResponse,
                                       create_credit_account_response: CreateCreditResponse,
                                       max_deposit_account_request: DepositAccountRequest,
+                                      deposit_account_more_than_transfer_response: DepositAccountResponse,
                                       db_session: Session):
         transfer_invalid_account_request = TransferAccountRequest(
             fromAccountId=create_account_response.id,
             toAccountId=create_credit_account_response.id,
             amount=amount)
 
-        deposit_account_response = api_manager.user_steps.deposit_more_than_required_amount(
-            create_user_request,
-            max_deposit_account_request,
-            transfer_invalid_account_request.amount
-        )
-
         api_manager.user_steps.transfer_invalid_account(create_user_request, transfer_invalid_account_request)
 
         account_from_db = Account.get_account_by_id(db_session, create_account_response.id)
         credit_account_from_db = Account.get_account_by_id(db_session, create_credit_account_response.id)
 
-        assert account_from_db.balance == deposit_account_response.balance, 'Баланс в БД не совпадает с балансом до невыполненного перевода'
+        assert account_from_db.balance == deposit_account_more_than_transfer_response.balance, 'Баланс в БД не совпадает с балансом до невыполненного перевода'
         assert credit_account_from_db.balance == 0, ('Баланс в БД не равен нулю')

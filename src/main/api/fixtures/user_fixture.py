@@ -46,6 +46,15 @@ def max_deposit_account_request(create_account_response: CreateAccountResponse):
 
 
 @pytest.fixture
+def deposit_account_more_than_transfer_response(api_manager: ApiManager, create_user_request: CreateUserRequest, max_deposit_account_request:DepositAccountRequest,transfer_account_request: TransferAccountRequest):
+    deposit_account = api_manager.user_steps.deposit_more_than_required_amount(
+        create_user_request,
+        max_deposit_account_request,
+        transfer_account_request.amount
+    )
+    return deposit_account
+
+@pytest.fixture
 def transfer_account_request(api_manager: ApiManager,
                              create_user_request: CreateUserRequest,
                              create_account_response: CreateAccountResponse,
@@ -91,6 +100,15 @@ def max_deposit_credit_account_request(create_credit_account_response: CreateCre
                                     amount=DepositAccountRequest.MAX_SINGLE_DEPOSIT)
     return request
 
+
+@pytest.fixture
+def deposit_credit_account_more_than_credit_response(api_manager: ApiManager, create_credit_user_request: CreateCreditUserRequest, max_deposit_credit_account_request:DepositAccountRequest,create_credit_request: CreateCreditRequest):
+    deposit_credit_account = api_manager.user_steps.deposit_more_than_required_amount(
+        create_credit_user_request,
+        max_deposit_credit_account_request,
+        create_credit_request.amount
+    )
+    return deposit_credit_account
 
 @pytest.fixture
 def create_credit_request(create_credit_account_response: CreateCreditResponse):
